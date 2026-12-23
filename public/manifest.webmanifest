@@ -1,0 +1,11 @@
+{
+  "name": "Glimbeam", "short_name": "Glimbeam", "id": "/glimbeam", "start_url": "./", "scope": "./",
+  "description": "Bend light, mix colours, light every crystal.",
+  "display": "standalone", "orientation": "any", "background_color": "#060a1d", "theme_color": "#060a1d",
+  "categories": ["games", "puzzle"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

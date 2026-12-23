@@ -1,0 +1,8 @@
+{
+  "appId": "com.glimbeam.game",
+  "appName": "Glimbeam",
+  "webDir": "dist-native",
+  "backgroundColor": "#060a1d",
+  "plugins": { "SystemBars": { "style": "DARK" } },
+  "ios": { "contentInset": "never" }
+}

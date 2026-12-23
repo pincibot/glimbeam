@@ -1,0 +1,46 @@
+{
+  "name": "glimbeam",
+  "private": true,
+  "license": "UNLICENSED",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "levels": "tsx scripts/generate-levels.ts",
+    "functions:sync": "cp src/core/*.ts supabase/functions/_shared/core/",
+    "notices": "node scripts/make-notices.mjs",
+    "icons": "python3 scripts/make-icons.py",
+    "native": "VITE_PWA=off vite build --mode native && cap sync",
+    "store:images": "python3 store/make-images.py",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "python3 tests/e2e.py",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host --port 4173"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@fontsource/figtree": "^5.3.1",
+    "@fontsource/unbounded": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "phaser": "^3.90.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

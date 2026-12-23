@@ -1,0 +1,17 @@
+node_modules/
+dist*/
+__pycache__/
+*.pyc
+.DS_Store
+.env*
+!.env.example
+
+# Signing keys and service files must never be published
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+upload.txt
+google-services.json
+GoogleService-Info.plist
