@@ -29,4 +29,5 @@ with sync_playwright() as pw:
     pg.evaluate("""()=>{const s=document.querySelector('.hero').outerHTML;document.body.innerHTML=`<div style="position:fixed;inset:0;overflow:hidden"><div style="position:absolute;right:30px;top:20px;width:560px;height:480px">${s}</div><h1 style="position:absolute;left:64px;top:150px;font-size:86px;line-height:.98;text-transform:uppercase;letter-spacing:-.02em">Glim<br>beam</h1></div>`;document.querySelector('.hero').style.cssText='width:560px;height:480px;margin:0;z-index:0'}""")
     pg.wait_for_timeout(1500); pg.screenshot(path=os.path.join(HERE, 'images', 'google-play-banner.png')); b.close()
 from PIL import Image
+Image.open('store/images/google-play-banner.png').save('public/link-preview.png')
 Image.open('public/icon-512.png').save('store/images/google-play-icon-512.png')

@@ -13,7 +13,8 @@ import { offerReady, takeOffer } from '../services/ads.ts';
 import { submitWeekly } from '../services/cloud.ts';
 import { track } from '../services/analytics.ts';
 import * as save from '../services/save.ts';
-import { num, useT } from '../i18n.ts';
+import { share } from '../services/share.ts';
+import { num, shortDate, useT } from '../i18n.ts';
 import { Guide } from './Guide.tsx';
 import { Btn, Coin, Icon, Sheet, Star } from './bits.tsx';
 
@@ -37,7 +38,7 @@ export function Play({ mode, go }: { mode: Mode; go(m: Mode | null, screen?: 'ho
   const t = useT(), data = save.useSave(), [, draw] = useReducer((n: number) => n + 1, 0);
   const box = useRef<HTMLDivElement>(null), view = useRef<BoardScene | null>(null), alive = useRef(true), timers = useRef<number[]>([]);
   const ses = useRef<Session>({ lv: null, st: { rot: [], pos: [] }, moves: 0, extra: 0, hist: [], usedHint: false, phase: 'load', win: null, day: dayNumber(), run: null, gain: 0, ideas: [] });
-  const [note, setNote] = useState(''), [askHint, setAskHint] = useState(false), [guide, setGuide] = useState(false), rest = useRef<(on: boolean) => void>(() => {});
+  const [note, setNote] = useState(''), [askHint, setAskHint] = useState(false), [guide, setGuide] = useState(false), [shared, setShared] = useState(''), rest = useRef<(on: boolean) => void>(() => {});
   const S = ses.current, isRun = mode.k === 'endless' || mode.k === 'weekly', runKey = mode.k === 'weekly' ? 'weekly' : 'endless';
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(() => { if (alive.current) fn(); }, ms)); };
   const limit = S.lv?.lim ? S.lv.lim + S.extra : 0;
@@ -45,7 +46,7 @@ export function Play({ mode, go }: { mode: Mode; go(m: Mode | null, screen?: 'ho
 
   const begin = (lv: Level, st?: BoardState | null) => {
     Object.assign(S, { lv, st: st ? copy(st) : startState(lv), moves: S.run?.n ?? 0, extra: 0, hist: [], usedHint: false, phase: 'play', win: null, ideas: IDEAS.filter(([id, , has]) => !save.get().seen.includes(id) && has(lv)).map(([id]) => id) });
-    view.current?.show(lv, S.st); setNote(''); draw();
+    view.current?.show(lv, S.st); setNote(''); setShared(''); draw();
   };
   const storeRun = () => { const r = S.run!; r.st = copy(S.st); save.update((s) => { s.runs[runKey] = structuredClone(r); }); };
   const loadBoard = async () => {
@@ -151,6 +152,13 @@ export function Play({ mode, go }: { mode: Mode; go(m: Mode | null, screen?: 'ho
     S.phase = 'play'; draw();
   };
 
+  // Says how it went and never how to solve it.
+  const shareResult = async () => {
+    const stars = S.win!.stars, text = S.run ? t('share_run', { m: t(mode.k).toLowerCase(), n: num(S.run.score), b: S.run.log.length - 1 })
+      : t('share_daily', { d: shortDate(S.day), s: '★'.repeat(stars) + '☆'.repeat(3 - stars), n: S.moves, p: S.lv!.par });
+    const r = await share(text);
+    if (r === 'copied' || r === 'failed') setShared(t(`share_${r}`));
+  };
   const lvl = mode.k === 'level' ? mode.i : -1, endLost = () => { if (S.run) { endRun(); S.phase = 'over'; draw(); } else go(null, 'levels'); };
   const title = mode.k === 'level' ? t('level', { n: lvl + 1 }) : isRun ? t('board', { n: (S.run?.index ?? 0) + (S.phase === 'won' ? 0 : 1) }) : t('daily');
   const fresh = S.ideas.filter((i) => i !== 'mirror' || S.ideas.length === 1), idea = IDEAS.find(([i]) => i === fresh[0]);
@@ -209,6 +217,8 @@ export function Play({ mode, go }: { mode: Mode; go(m: Mode | null, screen?: 'ho
         <div className="col">
           {finished && <><Btn kind="main" onClick={() => go({ k: 'daily' })}>{t('daily')}</Btn><Btn onClick={() => go({ k: 'endless' })}>{t('endless')}</Btn></>}
           {canNext && !finished && <Btn kind="main" id="next" onClick={() => go({ k: 'level', i: lvl + 1 })}>{t('next')}</Btn>}
+          {lvl < 0 && <Btn kind={isRun ? '' : 'main'} id="share" onClick={() => void shareResult()}>{t('share')}</Btn>}
+          {shared && <p className="earned" role="status">{shared}</p>}
           {isRun && <Btn kind="main" onClick={newRun}>{t('retry')}</Btn>}
           {!isRun && <Btn onClick={restart}><Icon n="restart" s={20} />{t('retry')}</Btn>}
           <Btn kind="ghost" onClick={() => go(null, lvl >= 0 ? 'levels' : 'home')}>{t(lvl >= 0 ? 'menu' : 'home')}</Btn>

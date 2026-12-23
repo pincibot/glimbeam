@@ -12,7 +12,7 @@ function offline(): Plugin {
     configResolved(c) { dir = c.build.outDir; },
     closeBundle() {
       const files = (readdirSync(dir, { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(dir.length + 1))
-        .filter((f) => !['sw.js', '_headers'].includes(f) && !f.endsWith('.map') && !f.endsWith('.woff'));
+        .filter((f) => !['sw.js', '_headers', 'link-preview.png'].includes(f) && !f.endsWith('.map') && !f.endsWith('.woff'));
       const h = createHash('sha256'); files.sort().forEach((f) => h.update(f).update(readFileSync(join(dir, f))));
       const sw = join(dir, 'sw.js');
       writeFileSync(sw, readFileSync(sw, 'utf8').replace('__VERSION__', h.digest('hex').slice(0, 12)).replace("['__FILES__']", JSON.stringify(['./', ...files.map((f) => `./${f}`)])));
