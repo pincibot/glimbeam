@@ -1,3 +1,6 @@
+/** Campaign levels: 50 worlds of 20. */
+export const TOTAL = 1000;
+
 export type Slot = 'theme' | 'gem' | 'tile' | 'beam';
 /** How an item is earned. Every item only changes looks. */
 export type Source = { coins: number } | { free: true } | { weekly: true } | { premium: true } | { season: true };
@@ -56,6 +59,7 @@ export type Stat = Counter | 'totalStars' | 'bestStreak' | 'bestBoards' | 'playe
 export const ACHIEVEMENTS: { id: string; stat: Stat; n: number; coins: number }[] = [
   { id: 'first', stat: 'levels', n: 1, coins: 10 }, { id: 'lv20', stat: 'levels', n: 20, coins: 40 },
   { id: 'lv60', stat: 'levels', n: 60, coins: 100 }, { id: 'lv120', stat: 'levels', n: 120, coins: 300 },
+  { id: 'lv300', stat: 'levels', n: 300, coins: 400 }, { id: 'lv600', stat: 'levels', n: 600, coins: 600 }, { id: 'lv1000', stat: 'levels', n: 1000, coins: 1500 },
   { id: 'st50', stat: 'totalStars', n: 50, coins: 50 }, { id: 'st180', stat: 'totalStars', n: 180, coins: 150 },
   { id: 'st360', stat: 'totalStars', n: 360, coins: 500 }, { id: 'world', stat: 'perfectWorlds', n: 1, coins: 120 },
   { id: 'mix50', stat: 'mixed', n: 50, coins: 50 }, { id: 'white10', stat: 'white', n: 10, coins: 50 },

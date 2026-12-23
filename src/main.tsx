@@ -15,13 +15,14 @@ import { startCloud } from './services/cloud.ts';
 import * as save from './services/save.ts';
 import { Btn, Coin, Icon, Sheet } from './ui/bits.tsx';
 import { Play, type Mode } from './ui/Play.tsx';
+import { Race } from './ui/Race.tsx';
 import { Goals, Home, Levels, Settings, Style, WeekSheet, You } from './ui/screens.tsx';
 
 const LIMS = new Set((levels as { lim?: number }[]).flatMap((l, i) => (l.lim ? [i] : [])));
 type Screen = 'home' | 'levels' | 'goals' | 'style' | 'you';
 
 function App() {
-  const t = useT(), s = save.useSave(), [mode, setMode] = useState<Mode | null>(null), [screen, setScreen] = useState<Screen>('home'), [sheet, setSheet] = useState<'' | 'settings' | 'week'>('');
+  const t = useT(), s = save.useSave(), [mode, setMode] = useState<Mode | null>(null), [screen, setScreen] = useState<Screen>('home'), [racing, setRacing] = useState(false), [sheet, setSheet] = useState<'' | 'settings' | 'week'>('');
   const th = THEMES[s.equip.theme], lang = currentLang(), ready = save.readyCount(s);
   useEffect(() => {
     const r = document.documentElement; r.lang = lang;
@@ -30,6 +31,7 @@ function App() {
   }, [th, lang]);
   useEffect(() => { document.documentElement.classList.toggle('still', !s.settings.motion); }, [s.settings.motion]);
   const go = (m: Mode | null, to: 'home' | 'levels' = 'home') => { setSheet(''); setMode(m); if (!m) setScreen(to); };
+  if (racing) return <Race onExit={() => setRacing(false)} />;
   if (mode) return <Play key={mode.k} mode={mode} go={go} />;
   const tab = (id: Screen, icon: string, label: string) => (
     <button type="button" aria-current={screen === id || (id === 'home' && screen === 'levels') ? 'page' : undefined} onClick={() => { sfx.tap(); setScreen(id); }}><Icon n={icon} />{t(label)}{id === 'goals' && ready > 0 && <em>{ready}</em>}</button>);
@@ -38,7 +40,7 @@ function App() {
       <div className="view" key={screen}>
         {screen !== 'levels' && <header className="top"><span className="wallet" role="img" aria-label={t('a_coins', { n: s.coins })}><Coin />{num(s.coins)}</span><span className="wallet" role="img" aria-label={t('a_hints', { n: s.hints })}><Icon n="bulb" s={18} />{s.hints}</span><button type="button" className="icon" aria-label={t('settings')} onClick={() => { sfx.tap(); setSheet('settings'); }}><Icon n="gear" /></button></header>}
         {!save.storageOk && <p className="warn">{t('no_store')}</p>}
-        {screen === 'home' && <Home go={go} openWeek={() => setSheet('week')} />}
+        {screen === 'home' && <Home go={go} openWeek={() => setSheet('week')} openRace={() => setRacing(true)} />}
         {screen === 'levels' && <Levels go={go} lims={LIMS} />}
         {screen === 'goals' && <Goals />}
         {screen === 'style' && <Style />}
@@ -47,7 +49,7 @@ function App() {
       <nav className="tabs">{tab('home', 'play', 'play')}{tab('goals', 'goals', 'goals')}{tab('style', 'style', 'style')}{tab('you', 'user', 'profile')}</nav>
       {sheet === 'settings' && <Settings onClose={() => setSheet('')} />}
       {sheet === 'week' && <WeekSheet onClose={() => setSheet('')} go={go} />}
-      {online && s.settings.analytics === null && Object.keys(s.levels).length > 2 && !sheet && <Sheet title={t('consent')}><p>{t('consent_sub')}</p><div className="col">
+      {online && s.settings.online && s.settings.analytics === null && Object.keys(s.levels).length > 2 && !sheet && <Sheet title={t('consent')}><p>{t('consent_sub')}</p><div className="col">
         <Btn onClick={() => save.update((d) => { d.settings.analytics = true; })}>{t('yes')}</Btn><Btn onClick={() => save.update((d) => { d.settings.analytics = false; })}>{t('no')}</Btn></div></Sheet>}
     </div>
   );

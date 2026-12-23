@@ -19,7 +19,7 @@ with sync_playwright() as pw:
             c.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('prismshift.save.v1',%s)}" % json.dumps(json.dumps(full)))
             p = c.new_page(); p.goto(url); p.wait_for_timeout(1900); p.screenshot(path=f'{out}/4-home.png')
             for n, i, stop in ((1, 113, 20), (2, 38, 20), (3, 72, 20)):
-                p.click('.home > .btn.ghost'); p.locator('.lv').nth(i).click(); ready(p); p.wait_for_timeout(700)
+                p.click('.home > .btn.ghost'); p.click(f'.chips button:nth-child({i // 100 + 1})'); p.locator('.lv').nth(i % 100).click(); ready(p); p.wait_for_timeout(700)
                 for _ in range(stop):
                     if not step(p): break
                 p.wait_for_timeout(750); p.screenshot(path=f'{out}/{n}-level-{i+1}.png'); p.goto(url); p.wait_for_selector('#continue')

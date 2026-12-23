@@ -22,11 +22,20 @@ The anon key is meant to be public. The `service_role` key is not: it stays in S
 
 Found in the review of 23 December 2026, and still open:
 
-- An account is created and the save uploaded at first start, before the player has agreed. Ask first.
-- Play data carries the account id, so do not call it anonymous. Reword the consent text and `public/privacy.html`, and have a lawyer check both.
-- `SITE_URL` is used both as the allowed origin and as the return address. With an address like `name.github.io/glimbeam/` split it in two, and keep the path in the email links in `src/services/cloud.ts`.
+- Have a lawyer check the online part of `public/privacy.html`.
+- Player names are not filtered for insults, and players cannot report each other yet.
 - `events` has no rate limit and no deletion date.
 - `checkout` lets a player buy the same thing twice, and the webhook ignores payment disputes.
+
+## Live races
+
+They open at 1,000 solved levels. To change that, edit `RACE_UNLOCK` in `src/core/race.ts` **and** `race_min()` in the database, then the race texts are right by themselves.
+
+- The board's seed stays on the server until the start, so nobody can solve it early.
+- `finish-race` replays the moves, and the server's clock decides who was first.
+- Races with a code are friendly. Others give 30, 12, 6 or 3 points by place, and take 8 for not finishing.
+- Everyone in a race asks the server for news once a second. That is simple and enough for a small game; move to Supabase Realtime if many race at once.
+- A player can fake 1,000 solved levels by editing their own save. That lets them in early, but does not help them win.
 
 ## How it is protected
 

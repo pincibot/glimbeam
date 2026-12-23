@@ -1,0 +1,20 @@
+name: Server
+# Sends the database rules and the functions to Supabase. Start it by hand after changing anything in supabase/.
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT: ${{ vars.SUPABASE_PROJECT }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - run: '[ -n "$SUPABASE_ACCESS_TOKEN" ] && [ -n "$SUPABASE_DB_PASSWORD" ] && [ -n "$PROJECT" ] && [ -n "$SITE_URL" ] || { echo "::error::Add the secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD, and the variables SUPABASE_PROJECT and SITE_URL"; exit 1; }'
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+      - run: supabase link --project-ref "$PROJECT"
+      - run: supabase db push
+      - run: supabase secrets set SITE_URL="$SITE_URL"
+      - run: supabase functions deploy submit-run finish-race

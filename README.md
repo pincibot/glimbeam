@@ -11,7 +11,7 @@ You need Node 22 or newer.
 ```
 npm install
 npm run dev        # play at http://localhost:5173
-npm test           # rules, 120 levels, saves, database rules
+npm test           # rules, 1,000 levels, saves, database rules
 npm run e2e        # plays the built game in Chromium (needs Python + Playwright)
 npm run build      # production files in dist/
 npm run preview    # serve dist/ locally
@@ -27,7 +27,7 @@ npm run preview    # serve dist/ locally
 | `src/game` | The Phaser board and everything drawn on it |
 | `src/ui`, `src/main.tsx` | Menus, play screen, app shell |
 | `src/services` | Saves, sound, cloud, ads, payments, analytics |
-| `src/data` | 120 levels (generated) and the catalogue of looks and rewards |
+| `src/data` | 1,000 levels (generated) and the catalogue of looks and rewards |
 | `supabase` | Database, access rules, metrics, server functions |
 | `android`, `ios`, `.github` | Store apps and their automatic builds |
 | `store` | Store texts and screenshots |

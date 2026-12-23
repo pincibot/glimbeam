@@ -40,6 +40,12 @@ a.btn{text-decoration:none}
 .btn.danger{background:var(--red);color:#1b0209}
 .home>.btn.ghost{margin-top:4px;font-size:15px}
 
+.racecard{display:flex;align-items:center;gap:12px;min-height:56px;margin-top:10px;padding:8px 16px;border:0;border-radius:18px;background:var(--gold);color:#1c1500;text-align:left}.racecard span{display:grid}.racecard b{font-size:16px;font-weight:600}.racecard small{font-size:14px;line-height:1.25}.racecard:disabled{background:var(--panel);color:var(--dim);cursor:default}
+.lobby .page{overflow-y:auto;flex:1;padding:8px 6px 20px;gap:20px}
+.lounge{flex:1;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:20px}.count{font:600 120px/1 Unbounded,sans-serif;animation:bump .3s ease-out}.code{font:600 46px/1.1 Unbounded,sans-serif;letter-spacing:.12em;color:var(--gold);-webkit-user-select:text;user-select:text}
+.racers{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:4px 6px}.racers li{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;min-height:38px;padding:6px 11px;border-radius:12px;background:color-mix(in srgb,var(--panel) 85%,#000)}.racers b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.racers span{font-variant-numeric:tabular-nums;font-size:14px}.racers i{position:absolute;left:0;bottom:0;height:4px;background:var(--accent);transition:width .3s}.racers .me{box-shadow:inset 0 0 0 2px var(--gold)}.racers .gone{opacity:.5}
+.chips{gap:8px;flex:none}.chips button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:var(--panel);font-weight:600;font-variant-numeric:tabular-nums}.chips [aria-current]{background:#fff;color:#0a1130}
+
 .tabs{flex:none;display:flex;justify-content:center;background:color-mix(in srgb,var(--a) 82%,transparent);border-top:1px solid var(--line);padding:4px max(8px,var(--safe-area-inset-right,env(safe-area-inset-right))) calc(4px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom))) max(8px,var(--safe-area-inset-left,env(safe-area-inset-left)))}
 .tabs button{flex:1;max-width:140px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--dim);font-size:13px;font-weight:600;position:relative;border-radius:14px}
 .tabs [aria-current]{color:#fff}.tabs [aria-current] svg{color:var(--accent)}
@@ -112,8 +118,9 @@ svg{flex:none}
 @media(min-width:700px) and (min-height:560px){.sheet{margin:auto;border-radius:26px}}
 @media(max-height:700px){.home{min-height:480px}.logo{font-size:34px;margin-top:0}.mode{min-height:116px;padding:11px}.btn.big{min-height:54px}}
 @media(max-height:480px) and (orientation:landscape){
+ .race,.lobby{display:flex!important}.race .racers{grid-template-columns:repeat(4,minmax(0,1fr))}.race .top,.lobby .top{display:flex!important}.race .tip{display:none}
  .play{max-width:none;display:grid;grid-template:auto auto 1fr auto/170px minmax(0,1fr) 150px;gap:4px 10px}.play .top{display:contents}.play .top .icon{grid-area:1/1}.play .top h1{grid-area:1/1;align-self:center;padding-left:46px;pointer-events:none;font-size:16px;text-align:left}.play .top .icon:first-child{z-index:1;justify-self:start}.play .top .help{grid-area:1/3;justify-self:end}
- .home{display:grid;grid-template:auto 1fr auto auto/minmax(0,2fr) minmax(0,3fr);min-height:0;gap:0 18px;align-items:end}.view>.home{max-width:760px}.logo{grid-area:1/1}.hero{grid-area:2/1/5/2;margin:0;height:100%;min-height:0;max-height:190px}.modes{grid-area:1/2/3/3;margin:0 0 10px}.mode{min-height:112px}.home>.main{grid-area:3/2}.home>.ghost{grid-area:4/2}
+ .home{display:grid;grid-template:auto 1fr auto auto auto/minmax(0,2fr) minmax(0,3fr);min-height:0;gap:0 18px;align-items:end}.view>.home{max-width:760px}.logo{grid-area:1/1}.hero{grid-area:2/1/6/2;margin:0;height:100%;min-height:0;max-height:190px}.modes{grid-area:1/2/3/3;margin:0 0 10px}.mode{min-height:112px}.home>.main{grid-area:3/2}.racecard{grid-area:4/2}.home>.ghost{grid-area:5/2}
  .hud{grid-area:2/1;flex-wrap:wrap;gap:4px 18px}.board{grid-area:1/2/5/3}.tip{grid-area:3/1/5/2;font-size:15px}.tools{grid-area:2/3/5/4;flex-direction:column;justify-content:flex-end}.tool{flex:none;max-width:none}}
 .still *,.still *::before,.still *::after{animation:none!important;transition:none!important}.still .gain{animation:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

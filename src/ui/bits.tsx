@@ -12,6 +12,7 @@ const P: Record<string, ReactNode> = {
   lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></>, check: <path d="M5 13l4 4L19 7" />,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" /></>,
   loop: <path d="M7 8.5a3.5 3.5 0 100 7c3.5 0 6.5-7 10-7a3.5 3.5 0 110 7c-3.5 0-6.5-7-10-7z" />, help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 113.7 2.2c-.8.4-1.2 1-1.2 1.8M12 16.8v.1" /></>, cup: <path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4c0 3 1 4.5 3.5 4.5M17 6h3c0 3-1 4.5-3.5 4.5M12 14v4M8 21h8M9.5 18h5" />,
+  flag: <path d="M6 21V4h11l-2 4 2 4H6" />,
   gift: <><rect x="4" y="10" width="16" height="10" rx="1.5" /><path d="M3 7h18v3H3zM12 7v13M12 7C9 7 7.5 5.5 8 4s3-1 4 3c1-4 3.5-4.5 4-3s-1 3-4 3" /></>,
 };
 export const Icon = ({ n, s = 24 }: { n: string; s?: number }) => (

@@ -15,7 +15,7 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated, service_role; grant execute on function auth.uid() to anon, authenticated, service_role;
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;`);
-  for (const f of ['0001_init', '0002_metrics']) await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
+  for (const f of ['0001_init', '0002_metrics', '0003_race']) await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
   await db.exec(`insert into auth.users values ('${A}'), ('${B}')`);
 });
 describe('access rules', () => {
@@ -53,8 +53,36 @@ describe('access rules', () => {
     expect(Number((await db.query<{ f: string }>('select fail_percent f from metrics.levels where level = 5')).rows[0].f)).toBe(50);
     await as('service_role', '', `select grant_purchase('${A}', 'pass', '2026-12', 'pi_2', 299, 'eur')`); await db.query('select * from metrics.revenue'); await db.query('select * from metrics.sessions'); await db.query('select * from metrics.ads');
   });
+  it('runs a race from lobby to ladder', async () => {
+    const C = '00000000-0000-0000-0000-00000000000c', levels = (n: number) => `jsonb_build_object('levels', (select jsonb_object_agg(i, '[3,1]'::jsonb) from generate_series(1, ${n}) i))`;
+    await db.exec(`insert into auth.users values ('${C}')`);
+    const one = async (u: string, q: string) => Object.values((await as('authenticated', u, `select ${q} as v`))[0])[0] as never;
+    const st = (u: string, r: string, lit = 0) => one(u, `race_state('${r}', ${lit})`) as Promise<{ seed: number | null; closed: boolean; starts_in: number | null; players: { me: boolean; lit: number; place: number | null; points: number | null; gone: boolean }[] }>;
+    for (const [u, n] of [[A, 1000], [B, 1000], [C, 999]] as const) { await db.exec(`delete from saves where user_id = '${u}'`); await db.exec(`insert into saves (user_id, data) values ('${u}', ${levels(n)})`); }
+    await expect(one(C, 'race_join()')).rejects.toThrow('locked');
+    const r = await one(A, 'race_join()') as string; expect((await st(A, r)).starts_in).toBeNull();
+    expect(await one(B, 'race_join()')).toBe(r);
+    let s = await st(B, r); expect(s.starts_in).toBeGreaterThan(5000); expect(s.seed).toBeNull(); expect(s.players.length).toBe(2); // the seed stays hidden
+    await expect(st(C, r)).rejects.toThrow('not_found'); await expect(as('authenticated', A, 'select seed from races')).rejects.toThrow(); await expect(one(A, `race_finish('${r}', '${A}', 1)`)).rejects.toThrow();
+    const finish = async (u: string) => (await as<{ v: number }>('service_role', '', `select race_finish('${r}', '${u}', 9) as v`))[0].v;
+    expect(await finish(A)).toBeNull(); // not started yet
+    await db.exec(`update races set starts_at = now() - interval '20 seconds', ends_at = now() + interval '4 minutes' where id = '${r}'`);
+    s = await st(A, r, 2); expect(s.seed).not.toBeNull(); expect((await st(B, r, 1)).players.find((p) => !p.me)!.lit).toBe(2);
+    expect(await finish(B)).toBe(1); expect(await finish(B)).toBe(1); expect((await st(A, r)).closed).toBe(false);
+    expect(await finish(A)).toBe(2); s = await st(A, r); expect(s.closed).toBe(true); expect(s.players.map((p) => [p.place, p.points])).toEqual([[1, 30], [2, 12]]);
+    expect((await as('authenticated', A, 'select * from race_ladder()')).map((q) => [Number(q.place), q.points, q.wins, q.me])).toEqual([[1, 30, 1, false], [2, 12, 0, true]]);
+  });
+  it('friends join by code, and nothing hangs when someone leaves', async () => {
+    const run = async (u: string, q: string) => Object.values((await as('authenticated', u, `select ${q} as v`))[0])[0] as never;
+    const r = await run(A, 'race_join(null, true)') as string, s = await run(A, `race_state('${r}')`) as { code: string }; expect(s.code).toMatch(/^[A-Z2-9]{5}$/);
+    expect(await run(B, 'race_join()')).not.toBe(r); await expect(run(B, `race_join('ZZZZZ')`)).rejects.toThrow('not_found');
+    expect(await run(B, `race_join('${s.code.toLowerCase()}')`)).toBe(r);
+    await run(B, `race_leave('${r}')`); expect((await run(A, `race_state('${r}')`) as { starts_in: number | null }).starts_in).toBeNull(); // countdown called off
+    await run(B, `race_join('${s.code}')`); await db.exec(`update races set starts_at = now() - interval '6 minutes', ends_at = now() - interval '1 second' where id = '${r}'`);
+    const e = await run(A, `race_state('${r}')`) as { closed: boolean; players: { place: null; points: null }[] }; expect(e.closed).toBe(true); expect(e.players.every((p) => p.place === null && p.points === null)).toBe(true); // friendly: no points
+  });
   it('lets players add only their own events and delete only themselves', async () => {
     await as('authenticated', A, `insert into events (user_id, name) values ('${A}', 'store_open')`); await expect(as('authenticated', A, `insert into events (user_id, name) values ('${B}', 'store_open')`)).rejects.toThrow(); await expect(as('authenticated', A, `insert into events (user_id, name) values ('${A}', 'junk')`)).rejects.toThrow();
-    await as('authenticated', A, 'select delete_me()'); expect((await db.query('select id from auth.users')).rows.length).toBe(1); expect((await db.query(`select 1 from saves where user_id = '${A}'`)).rows.length).toBe(0);
+    await as('authenticated', A, 'select delete_me()'); expect((await db.query(`select 1 from auth.users where id = '${A}'`)).rows.length).toBe(0); expect((await db.query(`select 1 from auth.users where id = '${B}'`)).rows.length).toBe(1); expect((await db.query(`select 1 from saves where user_id = '${A}'`)).rows.length).toBe(0);
   });
 });

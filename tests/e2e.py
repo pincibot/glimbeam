@@ -20,6 +20,7 @@ def ctx(b, w, h, save=None, **k):
     if save: c.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('prismshift.save.v1',%s)}" % json.dumps(json.dumps({'v': 1, 'updated': 1, 'coins': 100, 'levels': {}, **save})))
     p = c.new_page(); p.on('pageerror', lambda e: bad.append(f'page error: {e}')); p.on('console', lambda m: bad.append('console: ' + m.text[:200] + ' ' + m.location['url']) if m.type == 'error' and 'favicon.ico' not in m.location['url'] else None)
     return c, p
+def level(p, i): p.click(f'.chips button:nth-child({i // 100 + 1})'); p.locator('.lv').nth(i % 100).click()
 def over(p): p.wait_for_selector('dialog[open]', timeout=8000); p.wait_for_timeout(300)
 
 with sync_playwright() as pw:
@@ -50,11 +51,11 @@ with sync_playwright() as pw:
     waste(3); over(p); p.click('text=Try again'); ready(p); ok('retry gives a clean board', int(p.inner_text('.hud b')) == lim); solve(p); over(p); ok('challenge can be won', data(p)['counters']['challenges'] == 1); c.close()
 
     # Slides and every kind of piece
-    full = {'levels': {str(i): [3, 1] for i in range(120)}, 'coins': 900}
+    full = {'levels': {str(i): [3, 1] for i in range(1000)}, 'coins': 900}
     c, p = ctx(b, 390, 844, full, **phone); p.goto(url)
-    for i in (12, 18, 47, 63, 79, 92, 108):
-        p.click('text=All levels'); p.locator('.lv').nth(i).click(); k = solve(p); over(p); ok(f'level {i+1} solved by hand in {k} moves (par)', p.locator('.bigstars .on').count() == 3); p.click('dialog >> button:text-is("Levels")'); p.click('[aria-label=Back]')
-    p.click('.home > .btn.ghost'); p.locator('.lv').nth(119).click(); solve(p); over(p); ok('level 120 has an ending', 'all 120 levels' in p.inner_text('dialog')); shot(p, 'end'); p.keyboard.press('Escape'); p.wait_for_timeout(300); ok('Escape leaves the result instead of a dead board', p.locator('.grid').count() == 6); p.click('[aria-label=Back]')
+    for i in (12, 18, 47, 63, 79, 92, 108, 450, 780):
+        p.click('text=All levels'); level(p, i); k = solve(p); over(p); ok(f'level {i+1} solved by hand in {k} moves (par)', p.locator('.bigstars .on').count() == 3); p.click('dialog >> button:text-is("Levels")'); p.click('[aria-label=Back]')
+    p.click('.home > .btn.ghost'); level(p, 999); solve(p); over(p); ok('level 1000 has an ending', 'all 1,000 levels' in p.inner_text('dialog')); shot(p, 'end'); p.keyboard.press('Escape'); p.wait_for_timeout(300); ok('Escape leaves the result instead of a dead board', p.locator('.grid').count() == 5); p.click('[aria-label=Back]')
     ok('drags were counted as slides', data(p)['counters'].get('slides', 0) > 0); c.close()
 
     # Daily, endless, weekly
@@ -81,15 +82,15 @@ with sync_playwright() as pw:
     p.fill('#save-code', 'junk'); p.click('text=Restore'); ok('a bad code is explained', 'does not work' in p.inner_text('.view')); p.click('text=Settings')
     p.select_option('select', 'it'); p.wait_for_timeout(200); ok('Italian switches on at once', 'Impostazioni' in p.inner_text('dialog')); shot(p, 'settings')
     p.click('text=Cancella i progressi'); p.click('dialog >> button:text-is("Cancella")'); p.wait_for_timeout(300); ok('erase works', data(p)['levels'] == {})
-    p.fill('#save-code', code); p.click('text=Ripristina'); ok('restore brings it back', len(data(p)['levels']) == 120)
-    p.click('.tabs button:nth-child(1)'); shot(p, 'home-it'); p.click('text=Tutti i livelli'); p.locator('.lv').nth(118).click(); ready(p); p.wait_for_timeout(900); step(p); p.wait_for_timeout(600); shot(p, 'skins'); c.close()
+    p.fill('#save-code', code); p.click('text=Ripristina'); ok('restore brings it back', len(data(p)['levels']) == 1000)
+    p.click('.tabs button:nth-child(1)'); shot(p, 'home-it'); p.click('text=Tutti i livelli'); level(p, 118); ready(p); p.wait_for_timeout(900); step(p); p.wait_for_timeout(600); shot(p, 'skins'); c.close()
 
     # Screen sizes
     for w, h, nm, k in ((320, 568, 'small', phone), (375, 667, 'se', phone), (430, 932, 'max', phone), (844, 390, 'landscape', phone), (820, 1180, 'ipad', phone), (1440, 900, 'desktop', {})):
         for lang in ('en-US', 'it-IT'):
             c, p = ctx(b, w, h, full, locale=lang, **k); p.goto(url); p.wait_for_timeout(1200); good = fits(p); shot(p, f'{nm}-{lang[:2]}-home')
             for i in (2, 3, 4): p.click(f'.tabs button:nth-child({i})'); p.wait_for_timeout(120); good &= fits(p)
-            p.click('.tabs button:nth-child(1)'); p.click('.home > .btn.ghost'); p.locator('.lv').nth(117).click(); ready(p); p.wait_for_timeout(700); good &= fits(p)
+            p.click('.tabs button:nth-child(1)'); p.click('.home > .btn.ghost'); level(p, 117); ready(p); p.wait_for_timeout(700); good &= fits(p)
             bb = p.evaluate("(()=>{const l=__prism.ses.lv,s=__prism.scene,a=s.point(0,0),z=s.point(l.w-1,l.h-1),q=document.querySelector('.board').getBoundingClientRect();return [a[0]>8,a[1]>8,z[0]<q.width-8,z[1]<q.height-8,(z[0]-a[0])/(l.w-1)]})()"); good &= all(bb[:4]); q = p.locator('[data-back]').bounding_box(); good &= p.evaluate(f"!!document.elementFromPoint({q['x']+q['width']/2},{q['y']+q['height']/2}).closest('[data-back]')")
             shot(p, f'{nm}-{lang[:2]}-play'); ok(f'{nm} {w}x{h} {lang[:2]}: fits, cell {bb[4]:.0f}px', good); c.close()
 

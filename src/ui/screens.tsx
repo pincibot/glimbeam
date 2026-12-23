@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { online, privacyPage } from '../config.ts';
 import { isNative } from '../native.ts';
 import { dayNumber, msToNextDay, msToNextWeek, weekNumber, weekSeed } from '../core/calendar.ts';
-import { ACHIEVEMENTS, ITEMS, LOGIN, SEASON_FREE, SEASON_PASS, SEASON_STEP, THEMES, WEEKLY_GOALS, item, type Item, type Slot } from '../data/catalog.ts';
+import { ACHIEVEMENTS, ITEMS, LOGIN, SEASON_FREE, SEASON_PASS, SEASON_STEP, THEMES, TOTAL, WEEKLY_GOALS, item, type Item, type Slot } from '../data/catalog.ts';
 import { drawGem, drawPiece, drawPlate, HEX } from '../game/art.ts';
 import { currentLang, LANGS, num, span, useT } from '../i18n.ts';
 import { dropQueue, track } from '../services/analytics.ts';
@@ -11,12 +11,14 @@ import * as cloud from '../services/cloud.ts';
 import { checkout, paymentsOn, prices, type Product } from '../services/payments.ts';
 import * as save from '../services/save.ts';
 import { Bar, Btn, Coin, Icon, Prize, Sheet, Stars } from './bits.tsx';
+import { RACE_UNLOCK } from '../core/race.ts';
+import { Join } from './Join.tsx';
 import type { Mode } from './Play.tsx';
 
 type Go = (m: Mode | null, screen?: 'home' | 'levels') => void;
 
-export function Home({ go, openWeek }: { go: Go; openWeek(): void }) {
-  const t = useT(), s = save.useSave(), next = save.nextLevel(s, 120), day = dayNumber(), solved = s.dailies[day], streak = save.streakNow(s), wb = save.weeklyBest(s);
+export function Home({ go, openWeek, openRace }: { go: Go; openWeek(): void; openRace(): void }) {
+  const t = useT(), s = save.useSave(), next = save.nextLevel(s, TOTAL), solvedN = save.statOf(s, 'levels'), day = dayNumber(), solved = s.dailies[day], streak = save.streakNow(s), wb = save.weeklyBest(s);
   const wk = s.runs.weekly && s.runs.weekly.bank > 0 && s.runs.weekly.seed === weekSeed(weekNumber());
   return (
     <main className="home">
@@ -37,28 +39,34 @@ export function Home({ go, openWeek }: { go: Go; openWeek(): void }) {
         <button type="button" className="mode m2" onClick={() => { sfx.tap(); go({ k: 'endless' }); }}><Icon n="loop" s={28} /><b>{t('endless')}</b><span>{s.runs.endless ? t('resume') : s.best.endless ? t('endless_sub', { n: num(s.best.endless) }) : t('endless_new')}</span></button>
         <button type="button" className="mode m4" onClick={() => { sfx.tap(); openWeek(); }}><Icon n="cup" s={28} /><b>{t('weekly')}</b><span>{wk ? t('resume') : wb ? t('weekly_sub', { n: num(wb) }) : t('weekly_new')}</span></button>
       </div>
-      {s.levels[119] && next === 119 ? <Btn kind="main big" id="continue" onClick={() => go({ k: 'endless' })}><Icon n="play" s={20} />{t('endless')}</Btn>
+      {solvedN >= TOTAL ? <Btn kind="main big" id="continue" onClick={() => go({ k: 'endless' })}><Icon n="play" s={20} />{t('endless')}</Btn>
         : <Btn kind="main big" id="continue" onClick={() => go({ k: 'level', i: next })}><Icon n="play" s={20} />{t('continue', { n: next + 1 })}</Btn>}
-      <Btn kind="ghost" onClick={() => go(null, 'levels')}>{t('all_levels')}<Stars n={3} s={14} />{num(save.statOf(s, 'totalStars'))}/360</Btn>
+      {online && <button type="button" className="racecard" id="race" disabled={solvedN < RACE_UNLOCK} onClick={() => { sfx.tap(); openRace(); }}><Icon n={solvedN < RACE_UNLOCK ? 'lock' : 'flag'} s={22} /><span><b>{t('race')}</b><small>{solvedN < RACE_UNLOCK ? t('race_locked', { n: num(solvedN), m: num(RACE_UNLOCK) }) : t('race_open')}</small></span></button>}
+      <Btn kind="ghost" onClick={() => go(null, 'levels')}>{t('all_levels')}<Stars n={3} s={14} />{num(save.statOf(s, 'totalStars'))}/{num(TOTAL * 3)}</Btn>
     </main>
   );
 }
 
+/** Levels a player may start: all solved ones and the next three. */
+function openLevels(s: save.Save) { const o = new Set<number>(); let gaps = 0; for (let i = 0; i < TOTAL; i++) { if (gaps < 3 || s.levels[i]) o.add(i); if (!s.levels[i]) gaps++; } return o; }
 export function Levels({ go, lims }: { go: Go; lims: Set<number> }) {
-  const t = useT(), s = save.useSave(), next = save.nextLevel(s, 120), here = useRef<HTMLButtonElement>(null);
-  useEffect(() => { here.current?.scrollIntoView({ block: 'center' }); }, []);
+  const t = useT(), s = save.useSave(), next = save.nextLevel(s, TOTAL), here = useRef<HTMLButtonElement>(null), chip = useRef<HTMLButtonElement>(null);
+  // A hundred levels at a time keeps the page light and easy to search.
+  const [part, setPart] = useState(Math.floor(next / 100)), open = openLevels(s);
+  useEffect(() => { chip.current?.scrollIntoView({ block: 'nearest', inline: 'center' }); if (part === Math.floor(next / 100)) here.current?.scrollIntoView({ block: 'center' }); }, [part]);
   return (
     <main className="page">
       <header className="top"><button type="button" className="icon" data-back aria-label={t('back')} onClick={() => { sfx.tap(); go(null, 'home'); }}><Icon n="back" /></button><h1>{t('levels')}</h1><span className="wallet"><Stars n={3} s={14} />{save.statOf(s, 'totalStars')}</span></header>
+      <nav className="scroll chips" aria-label={t('levels')}>{Array.from({ length: TOTAL / 100 }, (_, i) => <button key={i} type="button" ref={i === part ? chip : undefined} aria-current={i === part ? 'true' : undefined} onClick={() => { sfx.tap(); setPart(i); }}>{i * 100 + 1}–{i * 100 + 100}</button>)}</nav>
       <p className="dim legend"><i />{t('legend_lim')}</p>
-      {[0, 1, 2, 3, 4, 5].map((w) => (
-        <section key={w} className={`world c${w}`}>
-          <h2>{t(`w${w}`)}<span>{Array.from({ length: 20 }, (_, i) => s.levels[w * 20 + i]?.[0] ?? 0).reduce((a, b) => a + b, 0)}/60</span></h2>
+      {Array.from({ length: 5 }, (_, i) => part * 5 + i).map((w) => (
+        <section key={w} className={`world c${w % 6}`}>
+          <h2>{w < 6 ? t(`w${w}`) : t('world', { n: w + 1 })}<span>{Array.from({ length: 20 }, (_, i) => s.levels[w * 20 + i]?.[0] ?? 0).reduce((a, b) => a + b, 0)}/60</span></h2>
           <div className="grid">{Array.from({ length: 20 }, (_, k) => {
-            const i = w * 20 + k, open = save.isOpen(s, i), done = s.levels[i];
-            return <button key={i} type="button" ref={i === next ? here : undefined} className={`lv ${done ? 'done' : ''} ${i === next ? 'now' : ''} ${lims.has(i) ? 'lim' : ''}`} disabled={!open}
-              aria-label={`${t('level', { n: i + 1 })}${done ? `, ${done[0]}/3` : ''}${open ? '' : `, ${t('open_soon')}`}`} onClick={() => { sfx.tap(); go({ k: 'level', i }); }}>
-              {open ? i + 1 : <Icon n="lock" s={18} />}{done && <Stars n={done[0]} s={12} />}</button>;
+            const i = w * 20 + k, may = open.has(i), done = s.levels[i];
+            return <button key={i} type="button" ref={i === next ? here : undefined} className={`lv ${done ? 'done' : ''} ${i === next ? 'now' : ''} ${lims.has(i) ? 'lim' : ''}`} disabled={!may}
+              aria-label={`${t('level', { n: i + 1 })}${done ? `, ${done[0]}/3` : ''}${may ? '' : `, ${t('open_soon')}`}`} onClick={() => { sfx.tap(); go({ k: 'level', i }); }}>
+              {may ? i + 1 : <Icon n="lock" s={18} />}{done && <Stars n={done[0]} s={12} />}</button>;
           })}</div>
         </section>
       ))}
@@ -151,8 +159,8 @@ export function Style() {
 }
 
 export function WeekSheet({ onClose, go }: { onClose(): void; go: Go }) {
-  const t = useT(), s = save.useSave(), best = save.weeklyBest(s), claimed = s.weekly.week === weekNumber() ? s.weekly.claimed : 0, [rows, setRows] = useState<cloud.Row[] | null | undefined>(undefined), [won, setWon] = useState('');
-  useEffect(() => { if (!online) return; let on = true; void cloud.leaderboard(weekNumber()).then((r) => { if (on) setRows(r); }); return () => { on = false; }; }, []);
+  const t = useT(), s = save.useSave(), best = save.weeklyBest(s), claimed = s.weekly.week === weekNumber() ? s.weekly.claimed : 0, [rows, setRows] = useState<cloud.Row[] | null | undefined>(undefined), [won, setWon] = useState(''), [ask, setAsk] = useState(false), inside = s.settings.online;
+  useEffect(() => { if (!online || !inside) return; let on = true; void cloud.leaderboard(weekNumber()).then((r) => { if (on) setRows(r); }); return () => { on = false; }; }, [inside]);
   return (
     <Sheet title={t('weekly')} onClose={onClose}>
       <p>{t('weekly_new')}. {t('week_ends', { t: span(msToNextWeek()) })}.</p>
@@ -161,7 +169,7 @@ export function WeekSheet({ onClose, go }: { onClose(): void; go: Go }) {
         {i < claimed ? <Icon n="check" /> : i === claimed && best >= g.at ? <Btn kind="main small" onClick={() => { const l = save.claimWeekly(); sfx.coin(); if (l) setWon(item(l).name); }}>{t('claim')}</Btn> : <Prize r={{ coins: g.coins, item: g.item ? 'x' : undefined }} />}</div>)}
       {won && <p role="status"><strong>{t('new_look', { n: won })}</strong></p>}
       <Btn kind="main" id="startweek" onClick={() => go({ k: 'weekly' })}>{t(s.runs.weekly && s.runs.weekly.bank > 0 && s.runs.weekly.seed === weekSeed(weekNumber()) ? 'resume' : 'start_run')}</Btn>
-      {online && <><h3>{t('board_title')}</h3>{rows === undefined ? <p className="dim">{t('acc_wait')}</p> : rows === null ? <p className="dim">{t('board_off')}</p> : !rows.length ? <p className="dim">{t('board_empty')}</p>
+      {online && <><h3>{t('board_title')}</h3>{!inside ? (ask ? <Join /> : <Btn onClick={() => setAsk(true)}>{t('join')}</Btn>) : rows === undefined ? <p className="dim">{t('acc_wait')}</p> : rows === null ? <p className="dim">{t('board_off')}</p> : !rows.length ? <p className="dim">{t('board_empty')}</p>
         : <ol className="ranks">{rows.map((r) => <li key={r.place} className={r.me ? 'me' : ''}><i>{r.place}</i><b>{r.name}</b><span>{num(r.score)}</span></li>)}</ol>}</>}
     </Sheet>
   );
@@ -169,14 +177,14 @@ export function WeekSheet({ onClose, go }: { onClose(): void; go: Go }) {
 
 export function You({ openSettings }: { openSettings(): void }) {
   const t = useT(), s = save.useSave(), pl = save.playerLevel(s.xp), a = save.xpForLevel(pl), b = save.xpForLevel(pl + 1), h = Math.floor(s.playMs / 36e5), m = Math.floor((s.playMs % 36e5) / 6e4);
-  const rows: [string, string][] = [['st_levels', `${save.statOf(s, 'levels')}/120`], ['st_stars', `${save.statOf(s, 'totalStars')}/360`], ['st_run', num(s.best.endless)], ['st_boards', num(s.best.boards)], ['st_streak', num(s.bestStreak)], ['st_time', h ? `${h} h ${m} min` : `${m} min`], ['st_gems', num(s.counters.gems ?? 0)], ['st_turns', num(s.counters.rotates ?? 0)]];
+  const rows: [string, string][] = [['st_levels', `${num(save.statOf(s, 'levels'))}/${num(TOTAL)}`], ['st_stars', `${num(save.statOf(s, 'totalStars'))}/${num(TOTAL * 3)}`], ['st_run', num(s.best.endless)], ['st_boards', num(s.best.boards)], ['st_streak', num(s.bestStreak)], ['st_time', h ? `${h} h ${m} min` : `${m} min`], ['st_gems', num(s.counters.gems ?? 0)], ['st_turns', num(s.counters.rotates ?? 0)]];
   return (
     <main className="page">
       <h1 className="big">{s.name || t('player', { n: pl })}</h1>
       {s.name && <p>{t('player', { n: pl })}</p>}
       <Bar v={s.xp - a} of={b - a} /><p className="dim">{t('to_next', { n: num(b - s.xp) })}</p>
       <section><h2>{t('stats')}</h2><dl className="stats">{rows.map(([k, v]) => <div key={k}><dd>{v}</dd><dt>{t(k)}</dt></div>)}</dl></section>
-      {online && <Account />}
+      {online && (s.settings.online ? <Account /> : <section><h2>{t('join')}</h2><Join /></section>)}
       <Backup />
       <Btn onClick={openSettings}><Icon n="gear" s={20} />{t('settings')}</Btn>
     </main>
@@ -222,7 +230,7 @@ export function Settings({ onClose }: { onClose(): void }) {
       {Sw({ k: 'motion', label: 'motion' })}
       {(isNative || 'vibrate' in navigator) && Sw({ k: 'haptics', label: 'haptics' })}
       <label className="switch"><span>{t('language')}</span><select value={currentLang()} onChange={(e) => set({ lang: e.target.value })}>{Object.entries(LANGS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
-      {online && <label className="switch"><span>{t('analytics')}</span><input type="checkbox" role="switch" checked={v.analytics === true} onChange={(e) => { set({ analytics: e.target.checked }); if (!e.target.checked) dropQueue(); }} /></label>}
+      {online && v.online && <label className="switch"><span>{t('analytics')}</span><input type="checkbox" role="switch" checked={v.analytics === true} onChange={(e) => { set({ analytics: e.target.checked }); if (!e.target.checked) dropQueue(); }} /></label>}
       {privacyPage && <a className="btn ghost" href={`./privacy.html#${currentLang()}`}>{t('privacy')}</a>}
       {import.meta.env.MODE !== 'preview' && <a className="btn ghost" href="./third-party-notices.txt">{t('notices')}</a>}
       {ask ? <div className="offer"><p>{t('reset_q')}</p><div className="line"><Btn kind="small danger" onClick={() => { save.reset(); onClose(); }}>{t('erase')}</Btn><Btn kind="small" onClick={() => setAsk(false)}>{t('cancel')}</Btn></div></div> : <Btn kind="ghost" onClick={() => setAsk(true)}>{t('reset')}</Btn>}

@@ -1,5 +1,8 @@
-/** Builds src/data/levels.json: 6 worlds x 20 boards, each with its exact shortest solution. */
-import { writeFileSync } from 'node:fs';
+/**
+ * Builds src/data/levels.json: 50 worlds x 20 boards, each with its exact shortest solution.
+ * Boards already published are kept as they are, because players' stars refer to them. Run with --all to rebuild everything.
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
 import { generate, bits, type Spec } from '../src/core/generator.ts';
 import { rotations, startState } from '../src/core/light.ts';
 import { hashSeed, Rng } from '../src/core/rng.ts';
@@ -49,14 +52,30 @@ function plan(world: number, n: number, rng: Rng): { spec: Spec; need: Need[]; c
   }
 }
 
-const out: Level[] = [];
-for (let world = 0; world < 6; world++) {
+/** Worlds 7 to 50 use every piece. Each world starts gently and ends harder than the one before. */
+function mastery(world: number, n: number, rng: Rng): { spec: Spec; need: Need[]; choices: number } {
+  const t = n / 19, far = (world - 6) / 43, choices = lerp(3, 5 + 3 * far, t), focus = world % 4, k: PieceKind[] = [];
+  const add = (piece: PieceKind, c: number) => { for (let i = 0; i < c; i++) k.push(piece); };
+  const prism = focus === 3 || rng.chance(35), total = choices + 1 + rng.int(2);
+  if (prism) k.push('p');
+  add('w', focus === 0 ? 2 : rng.int(2)); add('s', focus === 1 ? 2 : rng.int(2));
+  add('m', Math.max(1, total - k.length));
+  const colors = prism ? (rng.chance(60) ? [7, rng.pick([1, 2, 4])] : [7]) : n < 4 ? rng.shuffle([1, 2, 4]).slice(0, 2) : rng.shuffle([1, 2, 4]);
+  const need: Need[] = [[kind('w')], [kind('s')], [rail], [kind('p')]][focus];
+  return { spec: { w: 6, h: n < 6 ? 6 : 7, colors, kinds: k, gems: Math.min(4, 2 + rng.int(2) + (t > 0.6 ? 1 : 0)), rails: focus === 2 ? 2 + rng.int(2) : rng.int(3), mixes: 1, walls: rng.int(4), par: [choices, choices + 5] }, need, choices };
+}
+
+const file = new URL('../src/data/levels.json', import.meta.url), WORLDS = 50;
+let kept: Level[] = [];
+if (!process.argv.includes('--all')) try { kept = JSON.parse(readFileSync(file, 'utf8')); } catch { /* first build */ }
+const out: Level[] = kept.slice(0, Math.floor(kept.length / 20) * 20);
+for (let world = out.length / 20; world < WORLDS; world++) {
   const set: Level[] = [];
   for (let n = 0; n < 20; n++) {
     let best: Level | null = null;
     for (let round = 0; round < 400 && !best; round++) {
-      const rng = new Rng(hashSeed(`glimbeam:${world}:${n}:${round}`)), { spec, need, choices } = plan(world, n, rng);
-      const l = generate(rng, spec, 5), want = Math.max(1, choices - Math.floor(round / 80));
+      const rng = new Rng(hashSeed(`glimbeam:${world}:${n}:${round}`)), { spec, need, choices } = (world < 6 ? plan : mastery)(world, n, rng);
+      const l = generate(rng, spec, world < 6 ? 5 : 2), want = Math.max(1, choices - Math.floor(round / 80));
       if (need.every((f) => f(l)) && decisions(l) >= want && l.par <= spec.par[1] + 1) best = l;
     }
     if (!best) throw new Error(`no board for ${world}-${n}`);
@@ -72,5 +91,5 @@ for (let world = 0; world < 6; world++) {
   out.push(...sorted);
 }
 if (new Set(out.map((l) => JSON.stringify(l))).size !== out.length) throw new Error('duplicate boards');
-writeFileSync(new URL('../src/data/levels.json', import.meta.url), `[\n${out.map((l) => JSON.stringify(l)).join(',\n')}\n]\n`);
+writeFileSync(file, `[\n${out.map((l) => JSON.stringify(l)).join(',\n')}\n]\n`);
 console.log(out.length, 'boards written');

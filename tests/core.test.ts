@@ -5,6 +5,8 @@ import { bits } from '../src/core/generator.ts';
 import { route, startState, trace } from '../src/core/light.ts';
 import { applyAction, runBoard, START_BANK, verifyRun, refund, WEEKLY_BOARDS } from '../src/core/run.ts';
 import { hint, solve } from '../src/core/solver.ts';
+import { RACE_UNLOCK, raceBoard, verifyRace } from '../src/core/race.ts';
+import { TOTAL } from '../src/data/catalog.ts';
 import type { Action, Level } from '../src/core/types.ts';
 
 const all = levels as unknown as Level[];
@@ -35,7 +37,7 @@ describe('light', () => {
   });
 });
 describe('campaign', () => {
-  it('has 120 different boards', () => { expect(all.length).toBe(120); expect(new Set(all.map((l) => JSON.stringify(l))).size).toBe(120); });
+  it('has 1,000 different boards, as many as the game says', () => { expect(all.length).toBe(TOTAL); expect(new Set(all.map((l) => JSON.stringify(l))).size).toBe(TOTAL); });
   it('every board starts unsolved and its hints finish it in exactly par moves', () => {
     all.forEach((l, i) => { expect(trace(l, startState(l)).solved, `level ${i + 1}`).toBe(false); expect(playOut(l).length, `level ${i + 1}`).toBe(l.par); if (l.lim) expect(l.lim).toBeGreaterThan(l.par); });
   });
@@ -83,6 +85,20 @@ describe('daily and runs', () => {
     expect(verifyRun(() => all[0], [...long.slice(1), []])?.boards).toBe(WEEKLY_BOARDS);
     const wasted = Array.from({ length: START_BANK + 1 }, () => [0, -1] as Action);
     expect(verifyRun(() => all[80], [wasted])).toBeNull(); // more moves than the bank holds
+  });
+});
+describe('races', () => {
+  it('boards are hard, solvable and the same for everyone', () => {
+    for (let s = 1; s <= 60; s++) { const l = raceBoard(s * 7919); expect(l.par).toBeGreaterThanOrEqual(5); expect(solve(l, startState(l))?.cost).toBe(l.par); }
+    expect(raceBoard(42)).toEqual(raceBoard(42));
+  });
+  it('accepts only moves that really solve the board', () => {
+    const l = raceBoard(5), good = playOut(l);
+    expect(verifyRace(l, good)).toBe(l.par); expect(verifyRace(l, good.slice(0, -1))).toBeNull(); expect(verifyRace(l, [...good, [0, -1]])).toBeNull(); expect(verifyRace(l, [[99, -1]])).toBeNull();
+  });
+  it('unlock at the number the database uses', async () => {
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('supabase/migrations/0003_race.sql', 'utf8')).toContain(`$$ select ${RACE_UNLOCK} $$`); expect(RACE_UNLOCK).toBeLessThanOrEqual(TOTAL);
   });
 });
 describe('server copy', () => {

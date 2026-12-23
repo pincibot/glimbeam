@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { ACHIEVEMENTS, LOGIN, MISSION_POOL, SEASON_FREE, SEASON_PASS, SEASON_STEP, WEEKLY_GOALS, WEEKLY_ITEMS, item, type Counter, type Reward, type Slot, type Stat } from '../data/catalog.ts';
+import { online } from '../config.ts';
+import { ACHIEVEMENTS, LOGIN, MISSION_POOL, SEASON_FREE, SEASON_PASS, SEASON_STEP, TOTAL, WEEKLY_GOALS, WEEKLY_ITEMS, item, type Counter, type Reward, type Slot, type Stat } from '../data/catalog.ts';
 import { dayKey, dayNumber, weekNumber } from '../core/calendar.ts';
 import { hashSeed, Rng } from '../core/rng.ts';
 import type { Action, BoardState } from '../core/types.ts';
@@ -26,7 +27,9 @@ export interface Save {
   premium: boolean; seasonPass: string;
   /** Rewarded offers used today. */
   offers: { day: number; n: number };
-  settings: { sound: boolean; volume: number; motion: boolean; haptics: boolean; lang: string; analytics: boolean | null };
+  settings: { sound: boolean; volume: number; motion: boolean; haptics: boolean; lang: string; analytics: boolean | null;
+    /** The player chose to go online, under a name. */
+    online: boolean };
   seen: string[];
 }
 
@@ -40,7 +43,7 @@ export const fresh = (): Save => ({
   missions: { day: 0, base: {}, claimed: [] }, achieved: [], best: { endless: 0, boards: 0 },
   weekly: { week: 0, best: 0, claimed: 0 }, season: { id: '', xp: 0, free: 0, pass: 0 }, runs: {}, playMs: 0,
   premium: false, seasonPass: '', offers: { day: 0, n: 0 },
-  settings: { sound: true, volume: 0.7, motion: true, haptics: true, lang: '', analytics: null }, seen: [],
+  settings: { sound: true, volume: 0.7, motion: true, haptics: true, lang: '', analytics: null, online: false }, seen: [],
 });
 
 const isMap = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -113,6 +116,8 @@ export function flush() {
   } catch { storageOk = false; }
 }
 export const get = () => state;
+/** Going online is always the player's choice: nothing leaves the device before it. */
+export const joined = () => online && state.settings.online;
 export function update(fn: (s: Save) => void) {
   const next = structuredClone(state);
   fn(next);
@@ -163,7 +168,7 @@ export function statOf(s: Save, k: Stat): number {
     case 'bestBoards': return s.best.boards;
     case 'playerLevel': return playerLevel(s.xp);
     case 'owned': return s.owned.length;
-    case 'perfectWorlds': return [0, 1, 2, 3, 4, 5].filter((w) => Array.from({ length: 20 }, (_, i) => s.levels[w * 20 + i]?.[0]).every((x) => x === 3)).length;
+    case 'perfectWorlds': return Array.from({ length: TOTAL / 20 }, (_, w) => w).filter((w) => Array.from({ length: 20 }, (_, i) => s.levels[w * 20 + i]?.[0]).every((x) => x === 3)).length;
     default: return s.counters[k] ?? 0;
   }
 }

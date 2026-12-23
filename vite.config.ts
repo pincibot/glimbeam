@@ -35,20 +35,20 @@ function onePage(): Plugin {
   };
 }
 /** Puts the publisher's name into privacy.html, or leaves the page out if it is not set. */
-function privacy(who: string, mail: string): Plugin {
+function privacy(who: string, mail: string, online: boolean): Plugin {
   let dir = '';
   return {
     name: 'privacy', apply: 'build', configResolved(c) { dir = c.build.outDir; },
     closeBundle: { order: 'pre', handler() {
       const f = join(dir, 'privacy.html'), safe = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-      if (who && mail) writeFileSync(f, readFileSync(f, 'utf8').replaceAll('%PUBLISHER%', safe(who)).replaceAll('%EMAIL%', safe(mail)));
+      if (who && mail) writeFileSync(f, readFileSync(f, 'utf8').replace(online ? /<!--offline-->[^]*?<!--\/offline-->/g : /<!--online-->[^]*?<!--\/online-->/g, '').replace(/<!--\/?(on|off)line-->/g, '').replaceAll('%PUBLISHER%', safe(who)).replaceAll('%EMAIL%', safe(mail)));
       else rmSync(f, { force: true });
     } },
   };
 }
 export default defineConfig(({ mode }) => { const env = loadEnv(mode, process.cwd(), 'VITE_'); return ({
   base: './',
-  plugins: [react(), privacy(env.VITE_PUBLISHER, env.VITE_CONTACT_EMAIL), mode === 'preview' ? onePage() : offline()],
+  plugins: [react(), privacy(env.VITE_PUBLISHER, env.VITE_CONTACT_EMAIL, !!(env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY)), mode === 'preview' ? onePage() : offline()],
   build: {
     target: 'es2022', outDir: mode === 'production' ? 'dist' : `dist-${mode}`, chunkSizeWarningLimit: 1600,
     // The claude.ai preview is one page with everything inside it.
