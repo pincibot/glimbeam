@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "python3 tests/e2e.py",
+    "e2e:update": "python3 tests/update_e2e.py",
     "e2e:race": "python3 tests/race_e2e.py",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host --port 4173"
