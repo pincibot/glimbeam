@@ -7,8 +7,6 @@ jobs:
     env:
       VITE_PUBLISHER: ${{ vars.VITE_PUBLISHER }}
       VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
-      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
     steps:
       - name: Check settings
         run: '[ -n "$VITE_PUBLISHER" ] && [ -n "$VITE_CONTACT_EMAIL" ] || { echo "::error::Add the variables VITE_PUBLISHER and VITE_CONTACT_EMAIL"; exit 1; }'

@@ -5,6 +5,7 @@ __pycache__/
 .DS_Store
 .env*
 !.env.example
+!.env.production
 
 # Signing keys and service files must never be published
 *.jks
