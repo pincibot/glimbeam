@@ -89,7 +89,7 @@ describe('access rules', () => {
     const D = '00000000-0000-0000-0000-00000000000d'; await db.exec(`insert into auth.users values ('${D}'); insert into saves (user_id, data) select '${D}', data from saves where user_id = '${B}'`);
     const ladder = await as('authenticated', A, 'select * from race_ladder()'), f = await run(A, 'race_join(null, true)') as string, code = (await run(A, `race_state('${f}')`) as { code: string }).code;
     await run(D, `race_join('${code}')`); await db.exec(`update races set starts_at = now() - interval '5 seconds', ends_at = now() + interval '1 minute' where id = '${f}'`);
-    for (const u of [D, A]) await as('service_role', '', `select race_finish('${f}', '${u}', 7)`);
+    for (const u of [D, A]) { await as('service_role', '', `select race_finish('${f}', '${u}', 7)`); await new Promise((r) => setTimeout(r, 40)); } // apart, or they tie
     const laps = await as<{ ms: number; me: boolean }>('authenticated', D, 'select * from race_times()'); expect(laps[0].me).toBe(true); expect(laps.length).toBe(3); expect(laps[1].ms).toBeLessThan(9000);
     expect(await as('authenticated', A, 'select * from race_ladder()')).toEqual(ladder);
   });
