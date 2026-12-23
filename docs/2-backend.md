@@ -33,7 +33,7 @@ They open at 30 solved levels, as a trial (the plan was 1,000). To change that, 
 
 - The board's seed stays on the server until the start, so nobody can solve it early.
 - `finish-race` replays the moves, and the server's clock decides who was first.
-- Races with a code are friendly. Others give 30, 12, 6 or 3 points by place, and take 8 for not finishing.
+- Races with a code are friendly: they count for the times board, not for points. Others give 30, 12, 6 or 3 points by place, and take 8 for not finishing.
 - Everyone in a race asks the server for news once a second. That is simple and enough for a small game; move to Supabase Realtime if many race at once.
 - A player can fake solved levels by editing their own save. That lets them in early, but does not help them win.
 

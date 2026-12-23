@@ -15,7 +15,7 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated, service_role; grant execute on function auth.uid() to anon, authenticated, service_role;
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;`);
-  for (const f of ['0001_init', '0002_metrics', '0003_race', '0004_race_unlock_trial', '0005_race_times']) await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
+  for (const f of ['0001_init', '0002_metrics', '0003_race', '0004_race_unlock_trial', '0005_race_times', '0006_friend_times']) await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
   await db.exec(`insert into auth.users values ('${A}'), ('${B}')`);
 });
 describe('access rules', () => {
@@ -85,6 +85,13 @@ describe('access rules', () => {
     await run(B, `race_leave('${r}')`); expect((await run(A, `race_state('${r}')`) as { starts_in: number | null }).starts_in).toBeNull(); // countdown called off
     await run(B, `race_join('${s.code}')`); await db.exec(`update races set starts_at = now() - interval '6 minutes', ends_at = now() - interval '1 second' where id = '${r}'`);
     const e = await run(A, `race_state('${r}')`) as { closed: boolean; players: { place: null; points: null }[] }; expect(e.closed).toBe(true); expect(e.players.every((p) => p.place === null && p.points === null)).toBe(true); // friendly: no points
+    // A friendly race improves the best time and leaves the points ladder alone, even for someone new.
+    const D = '00000000-0000-0000-0000-00000000000d'; await db.exec(`insert into auth.users values ('${D}'); insert into saves (user_id, data) select '${D}', data from saves where user_id = '${B}'`);
+    const ladder = await as('authenticated', A, 'select * from race_ladder()'), f = await run(A, 'race_join(null, true)') as string, code = (await run(A, `race_state('${f}')`) as { code: string }).code;
+    await run(D, `race_join('${code}')`); await db.exec(`update races set starts_at = now() - interval '5 seconds', ends_at = now() + interval '1 minute' where id = '${f}'`);
+    for (const u of [D, A]) await as('service_role', '', `select race_finish('${f}', '${u}', 7)`);
+    const laps = await as<{ ms: number; me: boolean }>('authenticated', D, 'select * from race_times()'); expect(laps[0].me).toBe(true); expect(laps.length).toBe(3); expect(laps[1].ms).toBeLessThan(9000);
+    expect(await as('authenticated', A, 'select * from race_ladder()')).toEqual(ladder);
   });
   it('lets players add only their own events and delete only themselves', async () => {
     await as('authenticated', A, `insert into events (user_id, name) values ('${A}', 'store_open')`); await expect(as('authenticated', A, `insert into events (user_id, name) values ('${B}', 'store_open')`)).rejects.toThrow(); await expect(as('authenticated', A, `insert into events (user_id, name) values ('${A}', 'junk')`)).rejects.toThrow();
