@@ -29,8 +29,8 @@ def join(p, name): p.click('#race'); p.fill('#join-name', name); p.click('#join'
 try:
     with sync_playwright() as pw:
         b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
-        n = player(b, 'new', 999); ok('locked at 999 levels', n.locator('#race').is_disabled() and '999' in n.inner_text('#race')); shot(n, 'race-locked'); n.context.close()
-        a, z = player(b, 'Ada'), player(b, 'Zeno', loc='it-IT'); asked = []; a.on('request', lambda r: asked.append(r.url) if '5601' in r.url else None); a.reload(); a.wait_for_timeout(1500); ok('nothing is sent before the player agrees', not asked)
+        n = player(b, 'new', 29); ok('locked at 29 levels', n.locator('#race').is_disabled() and '29' in n.inner_text('#race')); shot(n, 'race-locked'); n.context.close()
+        a, z = player(b, 'Ada', 30), player(b, 'Zeno', loc='it-IT'); asked = []; a.on('request', lambda r: asked.append(r.url) if '5601' in r.url else None); a.reload(); a.wait_for_timeout(1500); ok('nothing is sent before the player agrees', not asked)
         a.click('#race'); shot(a, 'race-join'); a.click('[data-back]'); join(a, 'Ada'); join(z, 'Zeno'); shot(a, 'race-lobby')
         a.click('#find'); a.wait_for_selector('.lounge h2'); shot(a, 'race-wait'); z.click('#find'); z.wait_for_selector('.count', timeout=6000); a.wait_for_selector('.count', timeout=6000); shot(z, 'race-count')
         for p in (a, z): p.wait_for_function('window.__race && __race.scene.pieces.length===__race.level.pieces.length', timeout=20000)

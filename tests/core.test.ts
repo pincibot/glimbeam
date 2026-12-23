@@ -97,8 +97,9 @@ describe('races', () => {
     expect(verifyRace(l, good)).toBe(l.par); expect(verifyRace(l, good.slice(0, -1))).toBeNull(); expect(verifyRace(l, [...good, [0, -1]])).toBeNull(); expect(verifyRace(l, [[99, -1]])).toBeNull();
   });
   it('unlock at the number the database uses', async () => {
-    const { readFileSync } = await import('node:fs');
-    expect(readFileSync('supabase/migrations/0003_race.sql', 'utf8')).toContain(`$$ select ${RACE_UNLOCK} $$`); expect(RACE_UNLOCK).toBeLessThanOrEqual(TOTAL);
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const sql = readdirSync('supabase/migrations').sort().map((f) => readFileSync(`supabase/migrations/${f}`, 'utf8')).join('\n');
+    expect(Number([...sql.matchAll(/function public\.race_min\(\) returns int[^$]*\$\$ select (\d+) \$\$/g)].pop()![1])).toBe(RACE_UNLOCK); expect(RACE_UNLOCK).toBeLessThanOrEqual(TOTAL);
   });
 });
 describe('server copy', () => {

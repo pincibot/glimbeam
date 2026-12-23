@@ -4,8 +4,8 @@ import { hashSeed, Rng } from './rng.ts';
 import { applyAction } from './run.ts';
 import type { Action, Level, PieceKind } from './types.ts';
 
-/** Levels to solve before live races open. The database checks the same number (race_min in 0003_race.sql). */
-export const RACE_UNLOCK = 1000;
+/** Levels to solve before live races open. The database checks the same number (race_min, last set in 0004_race_unlock_trial.sql). 30 is a trial; the plan was 1,000. */
+export const RACE_UNLOCK = 30;
 export const RACE_PLAYERS = 4;
 
 /** One hard board per race, the same for everyone in it. */
