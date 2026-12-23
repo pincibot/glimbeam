@@ -31,7 +31,7 @@ http.createServer((q, r) => {
       }
       if (path === '/auth/v1/logout') return send(204);
       if (path.startsWith('/rest/v1/rpc/')) {
-        const fn = path.split('/').pop()!, keys = Object.keys(body), table = /ladder|board/.test(fn);
+        const fn = path.split('/').pop()!, keys = Object.keys(body), table = /ladder|board|times/.test(fn);
         const rows = await run<{ v: unknown }>('authenticated', uid, table ? `select * from ${fn}(${keys.map((k, i) => `${k} => $${i + 1}`)})` : `select ${fn}(${keys.map((k, i) => `${k} => $${i + 1}`)}) as v`, keys.map((k) => body[k]));
         return send(200, table ? rows : rows[0].v);
       }

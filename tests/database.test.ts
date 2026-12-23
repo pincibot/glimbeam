@@ -15,7 +15,7 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated, service_role; grant execute on function auth.uid() to anon, authenticated, service_role;
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;`);
-  for (const f of ['0001_init', '0002_metrics', '0003_race', '0004_race_unlock_trial']) await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
+  for (const f of ['0001_init', '0002_metrics', '0003_race', '0004_race_unlock_trial', '0005_race_times']) await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
   await db.exec(`insert into auth.users values ('${A}'), ('${B}')`);
 });
 describe('access rules', () => {
@@ -71,6 +71,11 @@ describe('access rules', () => {
     expect(await finish(B)).toBe(1); expect(await finish(B)).toBe(1); expect((await st(A, r)).closed).toBe(false);
     expect(await finish(A)).toBe(2); s = await st(A, r); expect(s.closed).toBe(true); expect(s.players.map((p) => [p.place, p.points])).toEqual([[1, 30], [2, 12]]);
     expect((await as('authenticated', A, 'select * from race_ladder()')).map((q) => [Number(q.place), q.points, q.wins, q.me])).toEqual([[1, 30, 1, false], [2, 12, 0, true]]);
+    const laps = await as<{ ms: number; me: boolean }>('authenticated', A, 'select * from race_times()'); expect(laps.map((q) => q.me)).toEqual([false, true]); expect(laps[0].ms).toBeGreaterThan(19000); expect(laps[1].ms).toBeGreaterThanOrEqual(laps[0].ms);
+    await expect(as('anon', '', 'select * from race_times()')).rejects.toThrow();
+    // A slower or unfinished race keeps the old best.
+    const q = await one(A, 'race_join()') as string; await one(B, 'race_join()'); await db.exec(`update races set starts_at = now() - interval '90 seconds', ends_at = now() + interval '1 minute' where id = '${q}'`);
+    await as('service_role', '', `select race_finish('${q}', '${A}', 9)`); await one(B, `race_leave('${q}')`); await st(A, q); expect((await as<{ ms: number }>('authenticated', A, 'select * from race_times()')).map((x) => x.ms)).toEqual(laps.map((x) => x.ms));
   });
   it('friends join by code, and nothing hangs when someone leaves', async () => {
     const run = async (u: string, q: string) => Object.values((await as('authenticated', u, `select ${q} as v`))[0])[0] as never;

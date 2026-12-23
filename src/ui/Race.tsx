@@ -14,12 +14,12 @@ import { Btn, Icon, Sheet } from './bits.tsx';
 import { Join } from './Join.tsx';
 
 const clock = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const took = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+const took = (ms: number) => { const s = Math.floor(ms / 100) / 10; return s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`; };
 
 export function Race({ onExit }: { onExit(): void }) {
-  const t = useT(), s = save.useSave(), [race, setRace] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false), [code, setCode] = useState(''), [ladder, setLadder] = useState<cloud.Rung[] | null | undefined>();
+  const t = useT(), s = save.useSave(), [race, setRace] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false), [code, setCode] = useState(''), [ladder, setLadder] = useState<cloud.Rung[] | null | undefined>(), [laps, setLaps] = useState<cloud.Lap[] | null | undefined>(), [tab, setTab] = useState<'points' | 'times'>('points');
   const online = s.settings.online;
-  useEffect(() => { if (!online || race) return; let on = true; void cloud.raceLadder().then((l) => { if (on) setLadder(l); }); return () => { on = false; }; }, [online, race]);
+  useEffect(() => { if (!online || race) return; let on = true; void cloud.raceLadder().then((l) => { if (on) setLadder(l); }); void cloud.raceTimes().then((l) => { if (on) setLaps(l); }); return () => { on = false; }; }, [online, race]);
   const enter = async (c: string | null, friends: boolean) => {
     setBusy(true); setError('');
     const r = await cloud.raceJoin(c, friends);
@@ -40,12 +40,20 @@ export function Race({ onExit }: { onExit(): void }) {
           <label>{t('race_code')}<span className="line"><input id="race-code" value={code} maxLength={5} autoCapitalize="characters" autoComplete="off" onChange={(e) => setCode(e.target.value.toUpperCase())} /><Btn kind="small" disabled={busy || code.trim().length !== 5} onClick={() => void enter(code.trim(), false)}>{t('race_enter')}</Btn></span></label>
           {error && <p role="alert" className="warn">{error}</p>}
           <section><h2>{t('race_ladder')}</h2>
-            {ladder === undefined ? <p className="dim">{t('acc_wait')}</p> : ladder === null ? <p className="dim">{t('board_off')}</p> : !ladder.length ? <p className="dim">{t('race_no_ladder')}</p>
-              : <ol className="ranks">{ladder.map((r) => <li key={r.place} className={r.me ? 'me' : ''}><i>{r.place}</i><b>{r.name}</b><span>{num(r.points)}</span></li>)}</ol>}</section>
+            <div className="chips tabs2">{(['points', 'times'] as const).map((k) => <button key={k} type="button" id={`tab-${k}`} aria-pressed={tab === k} onClick={() => { sfx.tap(); setTab(k); }}>{t(`tab_${k}`)}</button>)}</div>
+            {tab === 'times' && <p className="dim">{t('times_sub')}</p>}
+            <Ranks rows={(tab === 'points' ? ladder?.map((r) => ({ ...r, value: num(r.points) })) : laps?.map((r) => ({ ...r, value: took(r.ms) }))) ?? (tab === 'points' ? ladder : laps) as null | undefined} empty={t(tab === 'points' ? 'race_no_ladder' : 'race_no_times')} /></section>
         </>}
       </div>
     </main>
   );
+}
+
+function Ranks({ rows, empty }: { rows: { place: number; name: string; value: string; me: boolean }[] | null | undefined; empty: string }) {
+  const t = useT();
+  if (!rows) return <p className="dim">{t(rows === null ? 'board_off' : 'acc_wait')}</p>;
+  if (!rows.length) return <p className="dim">{empty}</p>;
+  return <ol className="ranks">{rows.map((r) => <li key={r.place} className={r.me ? 'me' : ''}><i>{r.place}</i><b>{r.name}</b><span>{r.value}</span></li>)}</ol>;
 }
 
 function Live({ id, onExit, again }: { id: string; onExit(): void; again(friends: boolean): void }) {

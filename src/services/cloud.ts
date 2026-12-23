@@ -147,6 +147,11 @@ export async function raceLadder(): Promise<Rung[] | null> {
   try { const c = await connect(), { data, error } = await c!.rpc('race_ladder'); return error ? null : (data as Rung[]); } catch { return null; }
 }
 
+export interface Lap { place: number; name: string; ms: number; races: number; me: boolean }
+export async function raceTimes(): Promise<Lap[] | null> {
+  try { const c = await connect(), { data, error } = await c!.rpc('race_times'); return error ? null : (data as Lap[]); } catch { return null; }
+}
+
 export function startCloud() {
   if (!online) return;
   void sync();
