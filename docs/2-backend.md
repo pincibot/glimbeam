@@ -2,7 +2,7 @@
 
 1. Create a project at supabase.com.
 2. In **Authentication**, turn on anonymous sign-ins and email. Turn on CAPTCHA or rate limits before you grow, because anonymous sign-ups can be abused. Set the site URL to your game's address.
-3. From this folder:
+3. The easy way: add the repository secret `SUPABASE_ACCESS_TOKEN` and run the **Server** action. Or by hand, from this folder:
 
 ```
 npx supabase login
@@ -10,7 +10,7 @@ npx supabase link --project-ref YOUR_REF
 npx supabase db push
 npx supabase secrets set SITE_URL=https://your-game.pages.dev
 npm run functions:sync
-npx supabase functions deploy submit-run
+npx supabase functions deploy submit-run finish-race
 ```
 
 4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then build and publish again.

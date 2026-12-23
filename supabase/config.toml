@@ -1,1 +1,12 @@
 project_id = "glimbeam"
+
+# The built-in check only knows the old keys. Each function checks the player itself (see _shared/http.ts),
+# and stripe-webhook checks Stripe's signature.
+[functions.submit-run]
+verify_jwt = false
+[functions.finish-race]
+verify_jwt = false
+[functions.checkout]
+verify_jwt = false
+[functions.stripe-webhook]
+verify_jwt = false
