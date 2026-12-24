@@ -15,7 +15,7 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated, service_role; grant execute on function auth.uid() to anon, authenticated, service_role;
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;`);
-  for (const f of ['0001_init', '0002_metrics', '0003_race', '0004_race_unlock_trial', '0005_race_times', '0006_friend_times']) await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
+  for (const f of ['0001_init', '0002_metrics', '0003_race', '0004_race_unlock_trial', '0005_race_times', '0006_friend_times', '0007_race_unlock_60']) await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
   await db.exec(`insert into auth.users values ('${A}'), ('${B}')`);
 });
 describe('access rules', () => {
@@ -58,7 +58,7 @@ describe('access rules', () => {
     await db.exec(`insert into auth.users values ('${C}')`);
     const one = async (u: string, q: string) => Object.values((await as('authenticated', u, `select ${q} as v`))[0])[0] as never;
     const st = (u: string, r: string, lit = 0) => one(u, `race_state('${r}', ${lit})`) as Promise<{ seed: number | null; closed: boolean; starts_in: number | null; players: { me: boolean; lit: number; place: number | null; points: number | null; gone: boolean }[] }>;
-    for (const [u, n] of [[A, 30], [B, 1000], [C, 29]] as const) { await db.exec(`delete from saves where user_id = '${u}'`); await db.exec(`insert into saves (user_id, data) values ('${u}', ${levels(n)})`); }
+    for (const [u, n] of [[A, 60], [B, 1000], [C, 59]] as const) { await db.exec(`delete from saves where user_id = '${u}'`); await db.exec(`insert into saves (user_id, data) values ('${u}', ${levels(n)})`); }
     await expect(one(C, 'race_join()')).rejects.toThrow('locked');
     const r = await one(A, 'race_join()') as string; expect((await st(A, r)).starts_in).toBeNull();
     expect(await one(B, 'race_join()')).toBe(r);

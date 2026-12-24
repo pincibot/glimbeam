@@ -29,7 +29,7 @@ Found in the review of 23 December 2026, and still open:
 
 ## Live races
 
-They open at 30 solved levels, as a trial (the plan was 1,000). To change that, edit `RACE_UNLOCK` in `src/core/race.ts` **and** add a migration like `0004_race_unlock_trial.sql`, then the race texts are right by themselves.
+They open at 60 solved levels. To change that, edit `RACE_UNLOCK` in `src/core/race.ts` **and** add a migration like `0007_race_unlock_60.sql`, then the race texts are right by themselves.
 
 - The board's seed stays on the server until the start, so nobody can solve it early.
 - `finish-race` replays the moves, and the server's clock decides who was first.
